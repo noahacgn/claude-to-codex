@@ -1,55 +1,59 @@
 # claude-to-codex
 
-`claude-to-codex` 是一个独立的 Node/TypeScript CLI，用于把 Claude Code 的配置类资产迁移到 Codex。它不依赖 Codex CLI 或 Codex Rust crate。
+English | [简体中文](README.zh-CN.md)
 
-v1 只迁移低耦合的纯文件资产：
+`claude-to-codex` is a standalone Node.js/TypeScript CLI for migrating Claude Code configuration assets to Codex. It does not depend on the Codex CLI or the Codex Rust crate.
 
-- `config`：从 Claude `settings.json` 生成 Codex `config.toml` 中缺失的配置。
-- `mcp`：从 `.mcp.json`、`.claude.json` 和项目匹配的 MCP 配置生成 Codex `[mcp_servers]`。
-- `hooks`：迁移可静态转换的 command hooks，并复制缺失的 hook 脚本。
-- `skills`：复制缺失的 Claude skill 目录，并重写 `SKILL.md` 中的 Claude 术语。
-- `commands`：把 Claude commands 转成 `source-command-*` Codex skills。
-- `subagents`：把 Claude agents 转成 Codex agent TOML。
-- `agents-md`：把 `CLAUDE.md` 迁到 `AGENTS.md`，并重写 Claude 术语。
+## What It Migrates
 
-v1 不支持 `plugins` 和 `sessions`。这两类迁移依赖 Codex 插件安装、会话 rollout 和内部状态，应作为单独版本设计。
+v1 migrates low-coupling, file-based assets only:
 
-## 安装
+- `config`: generates missing Codex `config.toml` settings from Claude `settings.json`.
+- `mcp`: generates Codex `[mcp_servers]` entries from `.mcp.json`, `.claude.json`, and matching project MCP configuration.
+- `hooks`: migrates command hooks that can be converted statically and copies missing hook scripts.
+- `skills`: copies missing Claude skill directories and rewrites Claude-specific wording in `SKILL.md`.
+- `commands`: converts Claude commands into `source-command-*` Codex skills.
+- `subagents`: converts Claude agents into Codex agent TOML files.
+- `agents-md`: migrates `CLAUDE.md` to `AGENTS.md` and rewrites Claude-specific wording.
 
-需要 Node.js `>=22`。
+v1 does not support `plugins` or `sessions`. These migration types depend on Codex plugin installation, session rollout, and internal state, so they should be designed as separate versions.
+
+## Installation
+
+Requires Node.js `>=22`.
 
 ```powershell
 npm install -g claude-to-codex
 ```
 
-本地开发时可直接运行编译后的入口：
+For local development, run the compiled entry point directly:
 
 ```powershell
 npm install
 npm run build
-node dist\src\cli.js migrate --json --no-home --no-project
+node dist/src/cli.js migrate --json --no-home --no-project
 ```
 
-## 使用
+## Usage
 
-默认是安全 dry-run，只预览动作，不写入文件：
+The default mode is a safe dry run. It previews actions without writing files:
 
 ```powershell
 claude-to-codex migrate
 ```
 
-显式传入 `--apply` 才会写入：
+Pass `--apply` explicitly to write changes:
 
 ```powershell
 claude-to-codex migrate --apply
 ```
 
-默认扫描两个范围：
+By default, the CLI scans two scopes:
 
-- home：`~/.claude` 到 `~/.codex`
-- 当前项目：当前目录向上找到的 git/repo root 中的 `.claude` 到 `.codex`
+- `home`: from `~/.claude` to `~/.codex`
+- `project`: from `.claude` to `.codex` in the nearest git/repo root found from the current directory
 
-常用参数：
+Common options:
 
 ```powershell
 claude-to-codex migrate --json
@@ -61,21 +65,21 @@ claude-to-codex migrate --no-home
 claude-to-codex migrate --no-project
 ```
 
-## 安全策略
+## Safety Model
 
-迁移默认只补缺，不覆盖用户已有内容：
+Migration fills missing data by default and does not overwrite existing user content:
 
-- `config.toml` 只递归补缺失 key；已有值不改。
-- `hooks.json` 只有缺失或为空时才写入。
-- skill、command skill、subagent 目标已存在时跳过。
-- `AGENTS.md` 已存在且非空时跳过。
-- 重复执行 `--apply` 应只产生 `skipped` 动作。
+- `config.toml` is merged recursively, adding only missing keys.
+- `hooks.json` is written only when it is missing or empty.
+- Existing skill, command skill, and subagent targets are skipped.
+- `AGENTS.md` is skipped when it already exists and is not empty.
+- Running `--apply` more than once should produce only `skipped` actions.
 
-遇到会影响判断的 JSON/TOML/YAML 解析错误、IO 错误或写入错误时，命令返回非零退出码并打印具体路径和原因。dry-run 检测到可迁移项仍返回 `0`。
+When the CLI encounters JSON/TOML/YAML parse errors, I/O errors, or write errors that affect migration decisions, it exits with a non-zero status and prints the path and reason. A dry run that finds migratable items still exits with `0`.
 
-## JSON 输出
+## JSON Output
 
-`--json` 输出稳定报告结构：
+`--json` emits a stable report structure:
 
 ```json
 {
@@ -95,17 +99,17 @@ claude-to-codex migrate --no-project
 }
 ```
 
-`actions[]` 中每项包含：
+Each item in `actions[]` includes:
 
-- `type`：迁移类型。
-- `scope`：`home` 或 `project`。
-- `cwd`：项目范围的 repo root。
-- `source` / `target`：源路径和目标路径。
-- `status`：dry-run 使用 `wouldWrite`、`wouldMerge`、`skipped`；apply 使用 `written`、`merged`、`skipped`。
-- `reason`：跳过或失败原因。
-- `details`：迁移项名称、TOML key、MCP server 名等补充信息。
+- `type`: migration type.
+- `scope`: `home` or `project`.
+- `cwd`: repo root for project scope.
+- `source` / `target`: source and target paths.
+- `status`: dry-run statuses are `wouldWrite`, `wouldMerge`, and `skipped`; apply statuses are `written`, `merged`, and `skipped`.
+- `reason`: skip or failure reason.
+- `details`: extra metadata such as item name, TOML key, or MCP server name.
 
-## 开发
+## Development
 
 ```powershell
 npm test
@@ -113,4 +117,4 @@ npm run typecheck
 npm run build
 ```
 
-测试使用 `node:test`，覆盖纯转换逻辑、MCP 合并、home/project 范围、dry-run/apply、幂等跳过和编译后 bin 入口。
+Tests use `node:test` and cover pure conversion logic, MCP merging, home/project scopes, dry-run/apply behavior, idempotent skips, and the compiled bin entry point.
