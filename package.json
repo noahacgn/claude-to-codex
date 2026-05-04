@@ -7,7 +7,7 @@
     "claude-to-codex": "./dist/src/cli.js"
   },
   "files": [
-    "dist",
+    "dist/src",
     "README.md"
   ],
   "engines": {
