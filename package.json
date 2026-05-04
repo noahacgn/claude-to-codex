@@ -1,0 +1,29 @@
+{
+  "name": "claude-to-codex",
+  "version": "0.1.0",
+  "description": "Migrate Claude Code configuration assets to Codex.",
+  "type": "module",
+  "bin": {
+    "claude-to-codex": "./dist/src/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"dist/test/**/*.test.js\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "smol-toml": "1.6.1",
+    "yaml": "2.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.17",
+    "typescript": "6.0.3"
+  }
+}
